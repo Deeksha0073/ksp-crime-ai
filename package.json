@@ -1,0 +1,13 @@
+{
+  "name": "ksp-crime-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KSP Crime Intelligence — Karnataka Police Datathon 2026",
+  "scripts": {
+    "install:api": "npm install --prefix functions/crime_api --no-fund --no-audit",
+    "postinstall": "npm run install:api",
+    "start:api": "npm start --prefix functions/crime_api",
+    "start:client": "npx --yes serve client -p 3000",
+    "dev": "npm run start:api"
+  }
+}

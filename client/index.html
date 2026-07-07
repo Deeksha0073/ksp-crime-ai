@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KSP Crime Intelligence — SCRB Conversational AI</title>
+  <meta name="description" content="Intelligent Conversational AI for the Karnataka State Crime Records Bureau (SCRB) crime database." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Libraries via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="loginOverlay" class="overlay">
+    <div class="login-card">
+      <div class="brand-badge">KSP</div>
+      <h1 id="loginTitle">Secure Sign-in</h1>
+      <p class="muted" id="loginSub">State Crime Records Bureau · Conversational AI</p>
+      <label id="lblOfficer">Officer ID</label>
+      <input id="officerId" type="text" placeholder="e.g. KA-SCRB-2041" value="KA-SCRB-2041" />
+      <label id="lblRole">Role</label>
+      <select id="roleSelect">
+        <option value="investigator">Investigator</option>
+        <option value="analyst">Crime Analyst</option>
+        <option value="admin">SCRB Admin</option>
+      </select>
+      <button id="signinBtn" class="btn-primary">Sign in</button>
+      <p class="disclaimer">Demonstration environment · Fully synthetic data · Role-based access enforced</p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge sm">KSP</div>
+        <div>
+          <div class="brand-title" id="appName">KSP Crime Intelligence</div>
+          <div class="brand-sub" id="appSub">State Crime Records Bureau · Conversational AI</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="lang-toggle">
+          <button data-lang="en" class="lang-btn active">EN</button>
+          <button data-lang="kn" class="lang-btn">ಕನ್ನಡ</button>
+        </div>
+        <span id="backendPill" class="pill pill-warn" title="Data source">Local engine</span>
+        <div class="user-chip">
+          <span id="userId">KA-SCRB-2041</span>
+          <span id="userRole" class="role-tag">Investigator</span>
+        </div>
+        <button id="logoutBtn" class="btn-ghost">Logout</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- LEFT: dashboard + suggestions -->
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-title" id="dashTitle">Live Dashboard</div>
+          <div class="stat-grid">
+            <div class="stat"><div class="stat-num" id="stTotal">–</div><div class="stat-lbl" id="stTotalLbl">Total FIRs</div></div>
+            <div class="stat"><div class="stat-num" id="stDistricts">–</div><div class="stat-lbl" id="stDistLbl">Districts</div></div>
+            <div class="stat"><div class="stat-num" id="stPersons">–</div><div class="stat-lbl" id="stPersLbl">Persons of Interest</div></div>
+            <div class="stat"><div class="stat-num" id="stOpen">–</div><div class="stat-lbl" id="stOpenLbl">Open Cases</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" id="sugTitle">Try asking</div>
+          <div id="suggestions" class="suggestions"></div>
+        </div>
+        <div class="card muted-card">
+          <div class="card-title">Capabilities</div>
+          <ul class="feature-list">
+            <li>NL chat · English + Kannada</li>
+            <li>Voice input &amp; read-aloud</li>
+            <li>Criminal network graph</li>
+            <li>Trend &amp; hotspot detection</li>
+            <li>Predictive early-warnings</li>
+            <li>Explainable AI + audit trail</li>
+            <li>Role-based secure access</li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- CENTER: chat -->
+      <section class="chat-panel">
+        <div id="chatLog" class="chat-log"></div>
+        <div class="composer">
+          <button id="micBtn" class="btn-mic" title="Voice">🎙️</button>
+          <input id="chatInput" type="text" placeholder="Ask about crimes, networks, trends, forecasts…" autocomplete="off" />
+          <button id="sendBtn" class="btn-primary">Send</button>
+        </div>
+        <div class="composer-tools">
+          <button id="exportBtn" class="btn-ghost sm">⬇ Export PDF</button>
+          <button id="clearBtn" class="btn-ghost sm">Clear</button>
+          <span id="micStatus" class="mic-status"></span>
+        </div>
+      </section>
+
+      <!-- RIGHT: visualization + explainability -->
+      <aside class="insight-panel">
+        <div class="card">
+          <div class="card-title" id="vizTitle">Insight</div>
+          <div id="vizArea" class="viz-area">
+            <div class="viz-empty">Ask a question to see visual intelligence here.</div>
+            <canvas id="chartCanvas" class="hidden"></canvas>
+            <div id="networkArea" class="network-area hidden"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" id="explainTitle">Why this answer?</div>
+          <ol id="explainList" class="explain-list"><li class="muted">Explainability trace appears here.</li></ol>
+        </div>
+        <div class="card">
+          <div class="card-title" id="auditTitle">Audit Trail</div>
+          <div id="auditLog" class="audit-log"><div class="muted">No queries yet.</div></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

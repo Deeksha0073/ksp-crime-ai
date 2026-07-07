@@ -1,0 +1,14 @@
+{
+  "name": "crime_api",
+  "version": "1.0.0",
+  "description": "KSP Crime Intelligence conversational AI backend (Zoho Catalyst Advanced I/O function)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node local-dev.js",
+    "test": "node -e \"require('./lib/nlp').demo && require('./lib/nlp').demo()\""
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5"
+  }
+}
