@@ -8,6 +8,8 @@
     "postinstall": "npm run install:api",
     "start:api": "npm start --prefix functions/crime_api",
     "start:client": "npx --yes serve client -p 3000",
+    "start:analytics": "npx --yes serve analytics-client -p 3001",
+    "deploy:c2": "copy catalyst.c2.json catalyst.json && catalyst deploy",
     "dev": "npm run start:api"
   }
 }

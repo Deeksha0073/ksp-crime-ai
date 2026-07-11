@@ -1,6 +1,10 @@
 {
-  "project_name": "KSPCrimeAI",
-  "project_id": 0,
-  "functions_dir": "functions",
-  "client_dir": "client"
+  "functions": {
+    "targets": ["crime_api"],
+    "ignore": [],
+    "source": "functions"
+  },
+  "client": {
+    "source": "client"
+  }
 }

@@ -128,4 +128,152 @@ function stats() {
   };
 }
 
-module.exports = { filterCrimes, trend, hotspots, breakdown, predict, network, stats };
+// Repeat offenders: persons linked to 2+ FIRs.
+function repeatOffenders(minCases = 2) {
+  const { persons } = getData();
+  return persons
+    .filter((p) => p.cases.length >= minCases)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      alias: p.alias,
+      district: p.district,
+      gang: p.gang,
+      cases: p.cases.length,
+      associates: p.associates.length,
+      risk: p.cases.length >= 4 ? "HIGH" : p.cases.length >= 3 ? "MEDIUM" : "LOW"
+    }))
+    .sort((a, b) => b.cases - a.cases);
+}
+
+// Socio-economic correlation: victim demographics vs crime type & property loss.
+function socioEconomic(filters = {}) {
+  const rows = filterCrimes(filters);
+  const byAge = breakdown("victim_age_group", filters);
+  const byGender = breakdown("victim_gender", filters);
+  const byType = breakdown("crime_type", filters);
+  const propertyCrimes = rows.filter((c) => c.value_inr > 0);
+  const avgLoss = propertyCrimes.length
+    ? Math.round(propertyCrimes.reduce((a, c) => a + c.value_inr, 0) / propertyCrimes.length)
+    : 0;
+  const cyberShare = rows.filter((c) => c.crime_type === "Cybercrime").length / Math.max(rows.length, 1);
+  const youthVictims = rows.filter((c) => c.victim_age_group === "18-30" || c.victim_age_group === "<18").length;
+  return {
+    by_age: byAge,
+    by_gender: byGender,
+    by_type: byType,
+    avg_property_loss_inr: avgLoss,
+    cybercrime_share: +(cyberShare * 100).toFixed(1),
+    youth_victim_share: +((youthVictims / Math.max(rows.length, 1)) * 100).toFixed(1),
+    insight: youthVictims > rows.length * 0.4
+      ? "Youth age groups (under 30) are disproportionately affected in this scope."
+      : "Property and cyber offences drive measurable economic impact in this scope."
+  };
+}
+
+// Predictive risk scoring per district.
+function riskScores() {
+  const { crimes } = getData();
+  const districts = [...new Set(crimes.map((c) => c.district))];
+  return districts.map((d) => {
+    const f = { district: d };
+    const rows = filterCrimes(f);
+    const t = trend(f);
+    const openRate = rows.filter((c) => c.status === "Under Investigation").length / Math.max(rows.length, 1);
+    const volume = rows.length;
+    const score = Math.min(100, Math.round(volume * 0.15 + (t.slope > 0 ? t.slope * 8 : 0) + openRate * 35 + (t.direction === "rising" ? 15 : 0)));
+    return {
+      district: d,
+      score,
+      level: score >= 70 ? "CRITICAL" : score >= 50 ? "HIGH" : score >= 30 ? "MEDIUM" : "LOW",
+      incidents: volume,
+      trend: t.direction,
+      open_rate: +(openRate * 100).toFixed(1)
+    };
+  }).sort((a, b) => b.score - a.score);
+}
+
+// Anomaly detection: flag months with z-score > 1.5 on incident counts.
+function anomalies(filters = {}) {
+  const t = trend(filters);
+  const values = t.values;
+  if (values.length < 4) return [];
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const std = Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / values.length) || 1;
+  const alerts = [];
+  values.forEach((v, i) => {
+    const z = (v - mean) / std;
+    if (Math.abs(z) >= 1.5) {
+      alerts.push({
+        period: t.labels[i],
+        count: v,
+        z_score: +z.toFixed(2),
+        type: z > 0 ? "SPIKE" : "DROP",
+        severity: Math.abs(z) >= 2.5 ? "HIGH" : "MEDIUM",
+        message: z > 0
+          ? `Unusual spike: ${v} incidents (${z.toFixed(1)}σ above mean)`
+          : `Unusual drop: ${v} incidents (${Math.abs(z).toFixed(1)}σ below mean)`
+      });
+    }
+  });
+  return alerts.sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score));
+}
+
+// District drilldown: stations, types, recent FIRs.
+function districtDrilldown(district) {
+  const rows = filterCrimes({ district });
+  const stations = hotspots({ district }, "station");
+  const types = breakdown("crime_type", { district });
+  const hourly = {};
+  rows.forEach((c) => { hourly[c.hour] = (hourly[c.hour] || 0) + 1; });
+  const peakHour = Object.entries(hourly).sort((a, b) => b[1] - a[1])[0];
+  return {
+    district,
+    total: rows.length,
+    stations,
+    crime_types: types,
+    peak_hour: peakHour ? { hour: +peakHour[0], count: peakHour[1] } : null,
+    recent: rows.slice(-10).reverse().map((c) => ({
+      fir: c.fir_no, type: c.crime_type, station: c.station, date: c.date, status: c.status
+    }))
+  };
+}
+
+// ML-style pattern detection: modus operandi, weapon, time-of-day clusters.
+function patterns(filters = {}) {
+  const rows = filterCrimes(filters);
+  const mo = breakdown("modus_operandi", filters).slice(0, 5);
+  const weapons = breakdown("weapon", filters).slice(0, 5);
+  const nightCrimes = rows.filter((c) => c.hour >= 20 || c.hour < 5).length;
+  const nightShare = +((nightCrimes / Math.max(rows.length, 1)) * 100).toFixed(1);
+  const gangLinked = rows.filter((c) => c.accused.length >= 2).length;
+  return {
+    top_modus_operandi: mo,
+    top_weapons: weapons,
+    night_crime_share: nightShare,
+    multi_accused_share: +((gangLinked / Math.max(rows.length, 1)) * 100).toFixed(1),
+    detected_patterns: [
+      nightShare > 35 ? "Elevated night-time criminal activity detected" : null,
+      mo[0] && mo[0].count > rows.length * 0.15 ? `Dominant MO: ${mo[0].name} (${mo[0].count} cases)` : null,
+      gangLinked > rows.length * 0.2 ? "Organised/group-linked offences above baseline" : null
+    ].filter(Boolean)
+  };
+}
+
+function dashboard(filters = {}) {
+  return {
+    stats: stats(),
+    hotspots: hotspots(filters),
+    trend: trend(filters),
+    anomalies: anomalies(filters),
+    risk_scores: riskScores(),
+    repeat_offenders: repeatOffenders().slice(0, 15),
+    socio_economic: socioEconomic(filters),
+    patterns: patterns(filters)
+  };
+}
+
+module.exports = {
+  filterCrimes, trend, hotspots, breakdown, predict, network, stats,
+  repeatOffenders, socioEconomic, riskScores, anomalies, districtDrilldown, patterns, dashboard
+};

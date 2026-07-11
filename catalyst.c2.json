@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "targets": ["crime_api"],
+    "ignore": [],
+    "source": "functions"
+  },
+  "client": {
+    "source": "analytics-client"
+  }
+}

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KSP Crime Analytics — Challenge 02</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="badge">KSP</div>
+      <div>
+        <h1>Crime Analytics &amp; Visualization</h1>
+        <p>SCRB · AI-Driven Intelligence Platform · Challenge 02</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <select id="districtFilter"><option value="">All Districts</option></select>
+      <select id="yearFilter"><option value="">All Years</option><option>2023</option><option>2024</option><option>2025</option></select>
+      <span id="sourcePill" class="pill">Local engine</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- KPI row -->
+    <section class="kpis">
+      <div class="kpi"><div class="kpi-num" id="kTotal">–</div><div class="kpi-lbl">Total FIRs</div></div>
+      <div class="kpi"><div class="kpi-num" id="kDistricts">–</div><div class="kpi-lbl">Districts</div></div>
+      <div class="kpi"><div class="kpi-num" id="kOpen">–</div><div class="kpi-lbl">Open Cases</div></div>
+      <div class="kpi"><div class="kpi-num" id="kSolved">–</div><div class="kpi-lbl">Solved</div></div>
+      <div class="kpi alert-kpi"><div class="kpi-num" id="kAlerts">–</div><div class="kpi-lbl">Anomaly Alerts</div></div>
+    </section>
+
+    <!-- Map + Trend -->
+    <section class="card span2">
+      <div class="card-hd"><h2>Geospatial Hotspot Map</h2><span class="hint">Click a district marker to drill down</span></div>
+      <div id="map" class="map"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2>Crime Trend</h2></div>
+      <canvas id="trendChart"></canvas>
+    </section>
+
+    <!-- Anomaly alerts -->
+    <section class="card">
+      <div class="card-hd"><h2>Trend Alerts &amp; Anomalies</h2></div>
+      <div id="alertList" class="alert-list"></div>
+    </section>
+
+    <!-- Risk scores -->
+    <section class="card">
+      <div class="card-hd"><h2>Predictive Risk Scoring</h2></div>
+      <div id="riskList" class="risk-list"></div>
+    </section>
+
+    <!-- District drilldown -->
+    <section class="card span2" id="drillPanel">
+      <div class="card-hd"><h2>District Drilldown</h2><span id="drillTitle" class="hint">Select a district on the map</span></div>
+      <div class="drill-grid">
+        <canvas id="drillChart"></canvas>
+        <div id="drillRecent" class="recent-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- Socio-economic -->
+    <section class="card">
+      <div class="card-hd"><h2>Socio-Economic Correlation</h2></div>
+      <canvas id="socioChart"></canvas>
+      <p id="socioInsight" class="insight"></p>
+    </section>
+
+    <!-- Pattern detection -->
+    <section class="card">
+      <div class="card-hd"><h2>AI Pattern Detection</h2></div>
+      <div id="patternList" class="pattern-list"></div>
+    </section>
+
+    <!-- Repeat offenders -->
+    <section class="card span2">
+      <div class="card-hd"><h2>Repeat Offender Tracking</h2></div>
+      <div class="table-wrap">
+        <table id="offenderTable">
+          <thead><tr><th>Name</th><th>District</th><th>Gang</th><th>Cases</th><th>Links</th><th>Risk</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Network -->
+    <section class="card span2">
+      <div class="card-hd">
+        <h2>Criminal Network &amp; Link Analysis</h2>
+        <select id="gangFilter">
+          <option value="Silent Rider Gang">Silent Rider Gang</option>
+          <option value="KR Market Ring">KR Market Ring</option>
+          <option value="Northside Crew">Northside Crew</option>
+          <option value="Cyber Cell-7">Cyber Cell-7</option>
+          <option value="Highway Hawks">Highway Hawks</option>
+        </select>
+      </div>
+      <div id="networkGraph" class="network"></div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

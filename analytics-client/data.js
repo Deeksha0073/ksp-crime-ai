@@ -1,0 +1,81 @@
+/* Shared SCRB synthetic dataset — same seed as Challenge 01 */
+(function () {
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  const DISTRICTS = [
+    { name: "Bengaluru City", lat: 12.9716, lng: 77.5946, weight: 9 },
+    { name: "Mysuru", lat: 12.2958, lng: 76.6394, weight: 5 },
+    { name: "Mangaluru", lat: 12.9141, lng: 74.856, weight: 4 },
+    { name: "Hubballi-Dharwad", lat: 15.3647, lng: 75.124, weight: 4 },
+    { name: "Belagavi", lat: 15.8497, lng: 74.4977, weight: 3 },
+    { name: "Kalaburagi", lat: 17.3297, lng: 76.8343, weight: 3 },
+    { name: "Ballari", lat: 15.1394, lng: 76.9214, weight: 2 },
+    { name: "Tumakuru", lat: 13.3379, lng: 77.101, weight: 2 },
+    { name: "Shivamogga", lat: 13.9299, lng: 75.5681, weight: 2 },
+    { name: "Vijayapura", lat: 16.8302, lng: 75.71, weight: 2 }
+  ];
+  const STATIONS_BY_DISTRICT = {
+    "Bengaluru City": ["Jayanagar PS", "Whitefield PS", "Koramangala PS", "Peenya PS", "Yeshwanthpur PS", "Cubbon Park PS"],
+    Mysuru: ["Devaraja PS", "Nazarbad PS", "Vijayanagar PS"],
+    Mangaluru: ["Barke PS", "Pandeshwar PS", "Ullal PS"],
+    "Hubballi-Dharwad": ["Vidyanagar PS", "Gokul Road PS", "Keshwapur PS"],
+    Belagavi: ["Camp PS", "Market PS", "Tilakwadi PS"],
+    Kalaburagi: ["Brahmapur PS", "Station Bazar PS"],
+    Ballari: ["Cowl Bazar PS", "Gandhinagar PS"],
+    Tumakuru: ["Kyathsandra PS", "Town PS"],
+    Shivamogga: ["Kote PS", "Doddapet PS"],
+    Vijayapura: ["Gandhi Chowk PS", "Adarsh Nagar PS"]
+  };
+  const CRIME_TYPES = [
+    { type: "Theft", ipc: "IPC 379", weight: 22, weapons: ["None", "Screwdriver"], mo: ["Two-wheeler lift", "House break-in", "Snatching"] },
+    { type: "Burglary", ipc: "IPC 457", weight: 12, weapons: ["Crowbar", "None"], mo: ["Night house break", "Lock breaking"] },
+    { type: "Robbery", ipc: "IPC 392", weight: 9, weapons: ["Knife", "Country pistol"], mo: ["Highway waylay", "Chain snatching"] },
+    { type: "Assault", ipc: "IPC 324", weight: 11, weapons: ["Knife", "Blunt object", "None"], mo: ["Group clash", "Personal enmity"] },
+    { type: "Cybercrime", ipc: "IT Act 66C", weight: 14, weapons: ["None"], mo: ["OTP fraud", "Investment scam", "Job fraud"] },
+    { type: "Narcotics", ipc: "NDPS 20", weight: 8, weapons: ["None"], mo: ["Peddling", "Transport"] },
+    { type: "Murder", ipc: "IPC 302", weight: 3, weapons: ["Knife", "Firearm", "Blunt object"], mo: ["Gang rivalry", "Personal enmity", "Property dispute"] },
+    { type: "Chain Snatching", ipc: "IPC 379", weight: 7, weapons: ["None"], mo: ["Two-rider snatch"] },
+    { type: "Vehicle Theft", ipc: "IPC 379", weight: 9, weapons: ["Master key"], mo: ["Parking lot lift", "Duplicate key"] },
+    { type: "Extortion", ipc: "IPC 384", weight: 5, weapons: ["None", "Firearm"], mo: ["Protection money", "Threat calls"] }
+  ];
+  const STATUSES = ["Under Investigation", "Chargesheet Filed", "Solved", "Cold Case"];
+  const GANGS = ["Silent Rider Gang", "KR Market Ring", "Northside Crew", "Cyber Cell-7", "Highway Hawks", "None", "None", "None"];
+  const FIRST = ["Ramesh", "Suresh", "Imran", "Vijay", "Manjunath", "Prakash", "Anil", "Sadiq", "Ravi", "Ganesh", "Basava", "Naveen", "Firoz", "Kiran", "Shankar", "Lokesh"];
+  const LAST = ["Gowda", "Reddy", "Shetty", "Khan", "Naik", "Patil", "Rao", "Kumar", "Hegde", "Sharma", "Desai", "Yadav"];
+  function weightedPick(rng, arr) { const t = arr.reduce((a, b) => a + b.weight, 0); let r = rng() * t; for (const i of arr) { r -= i.weight; if (r <= 0) return i; } return arr[arr.length - 1]; }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+  function build() {
+    const rng = makeRng(20260707);
+    const persons = [];
+    for (let i = 0; i < 120; i++) {
+      const d = weightedPick(rng, DISTRICTS);
+      persons.push({ id: "P" + (1000 + i), name: pick(rng, FIRST) + " " + pick(rng, LAST), alias: rng() > 0.6 ? pick(rng, ["Anna", "Bullet", "Chotu", "Tiger", "Silent", "Doctor", "Chetta"]) : null, age: 18 + Math.floor(rng() * 42), gender: rng() > 0.12 ? "Male" : "Female", district: d.name, gang: pick(rng, GANGS), associates: [], cases: [] });
+    }
+    for (const p of persons) {
+      for (let k = 0, n = Math.floor(rng() * 4); k < n; k++) {
+        const cand = persons[Math.floor(rng() * persons.length)];
+        if (cand.id === p.id) continue;
+        const aff = (cand.gang !== "None" && cand.gang === p.gang ? 0.9 : 0) + (cand.district === p.district ? 0.4 : 0);
+        if (rng() < 0.25 + aff) { if (!p.associates.includes(cand.id)) p.associates.push(cand.id); if (!cand.associates.includes(p.id)) cand.associates.push(p.id); }
+      }
+    }
+    const crimes = [];
+    for (let i = 0; i < 520; i++) {
+      const d = weightedPick(rng, DISTRICTS), ct = weightedPick(rng, CRIME_TYPES), station = pick(rng, STATIONS_BY_DISTRICT[d.name]);
+      const yearOffset = Math.floor(rng() * 3), year = 2023 + yearOffset;
+      let month = Math.floor(rng() * 12); if (rng() > 0.6) month = 9 + Math.floor(rng() * 3);
+      const day = 1 + Math.floor(rng() * 28), hour = Math.floor(rng() * 24);
+      const dp = persons.filter((p) => p.district === d.name), accused = [];
+      for (let a = 0, n = Math.floor(rng() * 3); a < n; a++) { const pool = rng() < 0.7 && dp.length ? dp : persons, person = pick(rng, pool); if (!accused.includes(person.id)) accused.push(person.id); }
+      const jitter = () => (rng() - 0.5) * 0.18;
+      const rec = { id: "C" + (10000 + i), fir_no: Math.floor(rng() * 300) + "/" + year, district: d.name, station, crime_type: ct.type, ipc_sections: ct.ipc, date: year + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0"), year, month: month + 1, hour, lat: +(d.lat + jitter()).toFixed(4), lng: +(d.lng + jitter()).toFixed(4), status: ct.type === "Cybercrime" && rng() < yearOffset * 0.25 ? "Under Investigation" : pick(rng, STATUSES), weapon: pick(rng, ct.weapons), modus_operandi: pick(rng, ct.mo), victim_gender: rng() > 0.5 ? "Male" : "Female", victim_age_group: pick(rng, ["<18", "18-30", "31-45", "46-60", "60+"]), value_inr: ["Cybercrime", "Theft", "Robbery", "Vehicle Theft"].includes(ct.type) ? Math.floor(rng() * 480000) + 2000 : 0, accused };
+      accused.forEach((pid) => { const person = persons.find((p) => p.id === pid); if (person) person.cases.push(rec.id); });
+      crimes.push(rec);
+    }
+    return { crimes, persons };
+  }
+  window.KSP_DATA = build();
+  window.KSP_META = { DISTRICTS, CRIME_TYPES, STATUSES };
+})();

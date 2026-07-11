@@ -1,0 +1,6 @@
+{
+  "name": "KSPAnalyticsClient",
+  "version": "1.0.0",
+  "homepage": ".",
+  "resources": ["**"]
+}
